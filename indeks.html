@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Al Bayan Cendekia - Vocab Battle</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden; background: #312e81; color: white;
+            user-select: none; touch-action: none;
+        }
+
+        .brand-header {
+            position: absolute; top: 0; width: 100%; height: 60px;
+            background: rgba(49, 46, 129, 0.95);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            border-bottom: 2px solid #4338ca; z-index: 10;
+        }
+        .tagline { font-size: 0.7rem; letter-spacing: 3px; color: #c7d2fe; font-weight: bold; text-transform: uppercase; }
+        .main-title { font-size: 1.1rem; font-weight: 800; color: #facc15; }
+
+        .container { display: flex; height: 100vh; padding-top: 60px; box-sizing: border-box; }
+        
+        .player-zone {
+            flex: 1; display: flex; flex-direction: column;
+            position: relative; transition: background 0.1s;
+        }
+        
+        #p1-zone { background: #3730a3; border-right: 2px solid #4338ca; }
+        #p2-zone { background: #312e81; }
+
+        .info-bar { padding: 15px; text-align: center; display: flex; justify-content: space-around; align-items: center; }
+        .score { font-size: 2.5rem; font-weight: 800; color: #facc15; }
+        .progress { font-size: 0.8rem; opacity: 0.7; background: rgba(255,255,255,0.1); padding: 4px 12px; border-radius: 20px; }
+
+        .question-box { flex-grow: 1; display: flex; align-items: center; justify-content: center; padding: 30px; text-align: center; }
+        .vocab-text { font-size: 2rem; font-weight: bold; line-height: 1.4; }
+        .vocab-word { color: #fde047; display: block; font-size: 2.5rem; margin-bottom: 10px; }
+
+        .button-area { display: flex; height: 35%; padding: 20px; gap: 20px; }
+        
+        .btn {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            border-radius: 30px; font-size: 1.5rem; font-weight: 900;
+            box-shadow: 0 8px #00000044; transition: 0.05s;
+            border: 3px solid rgba(255,255,255,0.1);
+        }
+        
+        .btn:active { transform: translateY(6px); box-shadow: 0 2px #00000044; opacity: 0.8; }
+        
+        .btn-salah { background: #ef4444; }
+        .btn-benar { background: #10b981; }
+
+        .flash-correct { background: #059669 !important; }
+        .flash-wrong { background: #991b1b !important; }
+
+        .overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #1e1b4b; z-index: 100;
+            flex-direction: column; justify-content: center; align-items: center; text-align: center;
+        }
+        .btn-reset { margin-top: 30px; padding: 20px 60px; font-size: 1.5rem; background: #facc15; border: none; border-radius: 50px; font-weight: bold; color: #1e1b4b; }
+    </style>
+</head>
+<body>
+
+<div class="brand-header">
+    <div class="tagline">Al Bayan Cendekia</div>
+    <div class="main-title">ENGLISH VOCAB DUEL</div>
+</div>
+
+<div id="modal" class="overlay">
+    <h1 id="winner-text" style="font-size: 3rem; margin-bottom: 0;"></h1>
+    <p id="final-stats" style="font-size: 1.5rem; color: #c7d2fe;"></p>
+    <button class="btn-reset" onclick="location.reload()">PLAY AGAIN</button>
+</div>
+
+<div class="container">
+    <!-- Player 1 -->
+    <div id="p1-zone" class="player-zone">
+        <div class="info-bar">
+            <div class="score" id="p1-score">0</div>
+            <div class="progress">Question <span id="p1-idx">1</span>/20</div>
+        </div>
+        <div class="question-box"><div class="vocab-text" id="p1-q">...</div></div>
+        <div class="button-area">
+            <div class="btn btn-salah" ontouchstart="handleTouch('p1', false, event)">FALSE</div>
+            <div class="btn btn-benar" ontouchstart="handleTouch('p1', true, event)">TRUE</div>
+        </div>
+    </div>
+
+    <!-- Player 2 -->
+    <div id="p2-zone" class="player-zone">
+        <div class="info-bar">
+            <div class="score" id="p2-score">0</div>
+            <div class="progress">Question <span id="p2-idx">1</span>/20</div>
+        </div>
+        <div class="question-box"><div class="vocab-text" id="p2-q">...</div></div>
+        <div class="button-area">
+            <div class="btn btn-salah" ontouchstart="handleTouch('p2', false, event)">FALSE</div>
+            <div class="btn btn-benar" ontouchstart="handleTouch('p2', true, event)">TRUE</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const q1 = [
+        { word: "Cat", mean: "Kucing", a: true },
+        { word: "Apple", mean: "Mangga", a: false },
+        { word: "Run", mean: "Berlari", a: true },
+        { word: "Yellow", mean: "Biru", a: false },
+        { word: "Library", mean: "Perpustakaan", a: true },
+        { word: "Sun", mean: "Matahari", a: true },
+        { word: "Water", mean: "Api", a: false },
+        { word: "Green", mean: "Hijau", a: true },
+        { word: "Chair", mean: "Kursi", a: true },
+        { word: "Sleep", mean: "Tidur", a: true },
+        { word: "Fast", mean: "Lambat", a: false },
+        { word: "Eat", mean: "Makan", a: true },
+        { word: "Dog", mean: "Anjing", a: true },
+        { word: "Cloud", mean: "Awan", a: true },
+        { word: "Black", mean: "Hitam", a: true },
+        { word: "Pencil", mean: "Penghapus", a: false },
+        { word: "Write", mean: "Menulis", a: true },
+        { word: "Small", mean: "Besar", a: false },
+        { word: "Bread", mean: "Roti", a: true },
+        { word: "Door", mean: "Pintu", a: true }
+    ];
+
+    const q2 = [
+        { word: "Red", mean: "Merah", a: true },
+        { word: "Table", mean: "Meja", a: true },
+        { word: "Smile", mean: "Marah", a: false },
+        { word: "Bird", mean: "Burung", a: true },
+        { word: "Happy", mean: "Senang", a: true },
+        { word: "Market", mean: "Pasar", a: true },
+        { word: "Moon", mean: "Bulan", a: true },
+        { word: "Sad", mean: "Sedih", a: true },
+        { word: "Book", mean: "Buku", a: true },
+        { word: "Cold", mean: "Panas", a: false },
+        { word: "Old", mean: "Tua", a: true },
+        { word: "School", mean: "Sekolah", a: true },
+        { word: "Fish", mean: "Ikan", a: true },
+        { word: "Mountain", mean: "Pantai", a: false },
+        { word: "Big", mean: "Besar", a: true },
+        { word: "Walk", mean: "Berjalan", a: true },
+        { word: "Car", mean: "Mobil", a: true },
+        { word: "Drink", mean: "Minum", a: true },
+        { word: "White", mean: "Putih", a: true },
+        { word: "Window", mean: "Jendela", a: true }
+    ];
+
+    let state = {
+        p1: { idx: 0, score: 0, fin: false },
+        p2: { idx: 0, score: 0, fin: false }
+    };
+
+    function load(p) {
+        const s = state[p];
+        const data = (p === 'p1') ? q1 : q2;
+        if (s.idx < 20) {
+            document.getElementById(`${p}-q`).innerHTML = `<span class="vocab-word">${data[s.idx].word}</span> means <br> "${data[s.idx].mean}"`;
+            document.getElementById(`${p}-idx`).innerText = s.idx + 1;
+        } else {
+            s.fin = true;
+            document.getElementById(`${p}-q`).innerHTML = "<small>FINISH!</small>";
+            checkEnd();
+        }
+    }
+
+    function handleTouch(p, val, event) {
+        if (event) event.preventDefault();
+        if (state[p].fin) return;
+        const data = (p === 'p1') ? q1 : q2;
+        const isCorrect = (val === data[state[p].idx].a);
+        const zone = document.getElementById(`${p}-zone`);
+
+        if (isCorrect) {
+            state[p].score++;
+            document.getElementById(`${p}-score`).innerText = state[p].score;
+            flash(zone, 'flash-correct');
+        } else {
+            flash(zone, 'flash-wrong');
+        }
+        state[p].idx++;
+        load(p);
+    }
+
+    function flash(el, cls) {
+        el.classList.add(cls);
+        setTimeout(() => el.classList.remove(cls), 100);
+    }
+
+    function checkEnd() {
+        if (state.p1.fin && state.p2.fin) {
+            const modal = document.getElementById('modal');
+            const winTxt = document.getElementById('winner-text');
+            modal.style.display = 'flex';
+            if (state.p1.score > state.p2.score) winTxt.innerText = "PLAYER 1 WINS!";
+            else if (state.p2.score > state.p1.score) winTxt.innerText = "PLAYER 2 WINS!";
+            else winTxt.innerText = "DRAW!";
+            document.getElementById('final-stats').innerText = `Final Score: ${state.p1.score} - ${state.p2.score}`;
+        }
+    }
+
+    load('p1'); load('p2');
+</script>
+</body>
+</html>
